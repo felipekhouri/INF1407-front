@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistema de Biblioteca</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <!--
+        Login Page
+        Allows users to authenticate with username and password.
+        Redirects to appropriate dashboard based on user role.
+    -->
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <!-- Logo -->
+            <div class="logo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+            </div>
+
+            <h1>Entrar</h1>
+
+            <!-- Error/Success Messages -->
+            <div id="message-container"></div>
+
+            <!-- Login Form -->
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username" class="form-label">Usuário</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="form-control"
+                        placeholder="Digite seu usuário"
+                        required
+                        autocomplete="username"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Senha</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Digite sua senha"
+                        required
+                        autocomplete="current-password"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+                        Entrar
+                    </button>
+                </div>
+            </form>
+
+            <!-- Links -->
+            <div class="text-center mt-4">
+                <p>
+                    <a href="forgot-password.html">Esqueceu a senha?</a>
+                </p>
+                <p class="mt-3">
+                    Não tem uma conta?
+                    <a href="register.html">Cadastre-se</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        /**
+         * Login Page Script
+         *
+         * Handles:
+         * - Form submission
+         * - Authentication
+         * - Redirect to dashboard based on role
+         */
+
+        import { login, redirectIfAuthenticated, redirectToDashboard } from './dist/auth.js';
+        import { showError, showSuccess, clearMessages, getErrorMessage, setButtonLoading } from './dist/utils.js';
+
+        // Redirect if already logged in
+        redirectIfAuthenticated();
+
+        // Get form elements
+        const form = document.getElementById('login-form');
+        const submitBtn = document.getElementById('login-btn');
+
+        // Handle form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Get form values
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Clear previous messages
+            clearMessages('message-container');
+
+            // Validate
+            if (!username || !password) {
+                showError('message-container', 'Por favor, preencha todos os campos.');
+                return;
+            }
+
+            // Show loading state
+            setButtonLoading(submitBtn, true);
+
+            try {
+                // Attempt login
+                await login(username, password);
+
+                // Show success message
+                showSuccess('message-container', 'Login realizado com sucesso! Redirecionando...');
+
+                // Redirect to appropriate dashboard
+                setTimeout(() => {
+                    redirectToDashboard();
+                }, 1000);
+
+            } catch (error) {
+                showError('message-container', getErrorMessage(error));
+            } finally {
+                setButtonLoading(submitBtn, false);
+            }
+        });
+    </script>
+</body>
+</html>

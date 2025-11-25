@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro - Sistema de Biblioteca</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <!--
+        Registration Page
+        Allows new users to create a READER account.
+        Only librarians can create librarian accounts (via admin).
+    -->
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <!-- Logo -->
+            <div class="logo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+            </div>
+
+            <h1>Cadastro</h1>
+
+            <!-- Error/Success Messages -->
+            <div id="message-container"></div>
+
+            <!-- Registration Form -->
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="username" class="form-label">Usuário *</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="form-control"
+                        placeholder="Escolha um nome de usuário"
+                        required
+                        autocomplete="username"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">E-mail *</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="seu@email.com"
+                        required
+                        autocomplete="email"
+                    >
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="first_name" class="form-label">Nome</label>
+                        <input
+                            type="text"
+                            id="first_name"
+                            name="first_name"
+                            class="form-control"
+                            placeholder="Seu nome"
+                            autocomplete="given-name"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="last_name" class="form-label">Sobrenome</label>
+                        <input
+                            type="text"
+                            id="last_name"
+                            name="last_name"
+                            class="form-control"
+                            placeholder="Seu sobrenome"
+                            autocomplete="family-name"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Senha *</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Mínimo 8 caracteres"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                    >
+                    <span class="form-hint">A senha deve ter pelo menos 8 caracteres.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password_confirm" class="form-label">Confirmar Senha *</label>
+                    <input
+                        type="password"
+                        id="password_confirm"
+                        name="password_confirm"
+                        class="form-control"
+                        placeholder="Repita a senha"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-btn">
+                        Criar Conta
+                    </button>
+                </div>
+            </form>
+
+            <!-- Links -->
+            <div class="text-center mt-4">
+                <p>
+                    Já tem uma conta?
+                    <a href="login.html">Entrar</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        /**
+         * Registration Page Script
+         *
+         * Handles:
+         * - Form validation
+         * - User registration
+         * - Redirect to dashboard after success
+         */
+
+        import { register, redirectIfAuthenticated, redirectToDashboard } from './dist/auth.js';
+        import { showError, showSuccess, clearMessages, getErrorMessage, setButtonLoading } from './dist/utils.js';
+
+        // Redirect if already logged in
+        redirectIfAuthenticated();
+
+        // Get form elements
+        const form = document.getElementById('register-form');
+        const submitBtn = document.getElementById('register-btn');
+
+        // Handle form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Get form values
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const firstName = document.getElementById('first_name').value.trim();
+            const lastName = document.getElementById('last_name').value.trim();
+            const password = document.getElementById('password').value;
+            const passwordConfirm = document.getElementById('password_confirm').value;
+
+            // Clear previous messages
+            clearMessages('message-container');
+
+            // Validate required fields
+            if (!username || !email || !password || !passwordConfirm) {
+                showError('message-container', 'Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+
+            // Validate email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showError('message-container', 'Por favor, insira um e-mail válido.');
+                return;
+            }
+
+            // Validate password length
+            if (password.length < 8) {
+                showError('message-container', 'A senha deve ter pelo menos 8 caracteres.');
+                return;
+            }
+
+            // Validate password match
+            if (password !== passwordConfirm) {
+                showError('message-container', 'As senhas não coincidem.');
+                return;
+            }
+
+            // Show loading state
+            setButtonLoading(submitBtn, true);
+
+            try {
+                // Attempt registration
+                await register({
+                    username,
+                    email,
+                    password,
+                    password_confirm: passwordConfirm,
+                    first_name: firstName,
+                    last_name: lastName
+                });
+
+                // Show success message
+                showSuccess('message-container', 'Conta criada com sucesso! Redirecionando...');
+
+                // Redirect to dashboard
+                setTimeout(() => {
+                    redirectToDashboard();
+                }, 1500);
+
+            } catch (error) {
+                showError('message-container', getErrorMessage(error));
+            } finally {
+                setButtonLoading(submitBtn, false);
+            }
+        });
+    </script>
+</body>
+</html>
