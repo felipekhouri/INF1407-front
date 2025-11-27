@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Biblioteca</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <!--
+        Index Page / Landing Page
+        Redirects users based on authentication status and role:
+        - Not authenticated: redirect to login
+        - Librarian: redirect to librarian dashboard
+        - Reader: redirect to reader dashboard
+    -->
+    <div class="page-wrapper">
+        <main class="main-content">
+            <div class="container">
+                <div class="loading-container" style="min-height: 60vh; display: flex; align-items: center; justify-content: center;">
+                    <div class="text-center">
+                        <div class="spinner"></div>
+                        <p style="margin-top: 1rem; color: var(--text-light);">Carregando...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        /**
+         * Index Page Script
+         *
+         * Handles:
+         * - Check authentication status
+         * - Redirect based on user role
+         */
+
+        import { isAuthenticated, isLibrarian } from './dist/auth.js';
+
+        // Redirect based on auth status
+        if (!isAuthenticated()) {
+            // Not logged in, go to login
+            window.location.href = '/login.html';
+        } else if (isLibrarian()) {
+            // Librarian, go to librarian dashboard
+            window.location.href = '/librarian-dashboard.html';
+        } else {
+            // Reader, go to reader dashboard
+            window.location.href = '/reader-dashboard.html';
+        }
+    </script>
+</body>
+</html>

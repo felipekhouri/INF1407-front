@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Bibliotecário - Sistema de Biblioteca</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <!--
+        Librarian Dashboard
+        Available to users with LIBRARIAN role.
+        Features:
+        - Manage books (CRUD)
+        - Manage loans (approve, reject, view all)
+        - Manage users (view, activate/deactivate)
+        - Dashboard statistics
+    -->
+    <div class="page-wrapper">
+        <!-- Navigation -->
+        <nav class="navbar" id="navbar">
+            <div class="container">
+                <a href="/librarian-dashboard.html" class="navbar-brand">📚 Sistema de Biblioteca</a>
+                <ul class="navbar-nav">
+                    <li><a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a></li>
+                    <li><a href="#books" class="nav-link" data-section="books">Livros</a></li>
+                    <li><a href="#loans" class="nav-link" data-section="loans">Empréstimos</a></li>
+                    <li><a href="#users" class="nav-link" data-section="users">Usuários</a></li>
+                    <li><a href="#profile" class="nav-link" data-section="profile">Perfil</a></li>
+                    <li><a href="#" id="logout-link">Sair</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div class="container">
+                <!-- Welcome Header -->
+                <div class="dashboard-header">
+                    <h1>Painel do Bibliotecário</h1>
+                    <p class="text-light">Bem-vindo(a), <span id="user-name">Bibliotecário</span>!</p>
+                </div>
+
+                <!-- Messages -->
+                <div id="message-container"></div>
+
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="dashboard-section">
+                    <!-- Statistics Cards -->
+                    <div class="stats-grid" id="stats-container">
+                        <div class="stat-card">
+                            <span class="stat-icon">📚</span>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-total-books">-</span>
+                                <span class="stat-label">Total de Livros</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon">👥</span>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-total-users">-</span>
+                                <span class="stat-label">Usuários Registrados</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon">📖</span>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-active-loans">-</span>
+                                <span class="stat-label">Empréstimos Ativos</span>
+                            </div>
+                        </div>
+                        <div class="stat-card warning">
+                            <span class="stat-icon">⏰</span>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-pending-loans">-</span>
+                                <span class="stat-label">Pendentes de Aprovação</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Empréstimos Pendentes</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-container">
+                                <table class="table" id="pending-loans-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Livro</th>
+                                            <th>Usuário</th>
+                                            <th>Data</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pending-loans-tbody">
+                                        <!-- Pending loans will be loaded here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Books Section -->
+                <section id="books" class="dashboard-section" style="display: none;">
+                    <div class="section-header">
+                        <h2>Gerenciar Livros</h2>
+                        <button class="btn btn-primary" id="add-book-btn">+ Adicionar Livro</button>
+                    </div>
+
+                    <div class="search-box" style="margin-bottom: 1rem;">
+                        <input
+                            type="text"
+                            id="search-books"
+                            class="form-control"
+                            placeholder="Buscar por título, autor ou ISBN..."
+                        >
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table" id="books-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Título</th>
+                                    <th>Autor</th>
+                                    <th>ISBN</th>
+                                    <th>Ano</th>
+                                    <th>Quantidade</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="books-tbody">
+                                <!-- Books will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Loans Section -->
+                <section id="loans" class="dashboard-section" style="display: none;">
+                    <div class="section-header">
+                        <h2>Gerenciar Empréstimos</h2>
+                        <div class="filter-group">
+                            <select id="loan-filter" class="form-control" style="width: auto;">
+                                <option value="">Todos</option>
+                                <option value="PENDING">Pendentes</option>
+                                <option value="APPROVED">Aprovados</option>
+                                <option value="RETURNED">Devolvidos</option>
+                                <option value="REJECTED">Rejeitados</option>
+                                <option value="OVERDUE">Atrasados</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table" id="loans-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Livro</th>
+                                    <th>Usuário</th>
+                                    <th>Data Solicitação</th>
+                                    <th>Data Devolução</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loans-tbody">
+                                <!-- Loans will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Users Section -->
+                <section id="users" class="dashboard-section" style="display: none;">
+                    <div class="section-header">
+                        <h2>Gerenciar Usuários</h2>
+                        <div class="filter-group">
+                            <select id="user-filter" class="form-control" style="width: auto;">
+                                <option value="">Todos</option>
+                                <option value="LIBRARIAN">Bibliotecários</option>
+                                <option value="READER">Leitores</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table" id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome de Usuário</th>
+                                    <th>Email</th>
+                                    <th>Nome Completo</th>
+                                    <th>Tipo</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody">
+                                <!-- Users will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Profile Section -->
+                <section id="profile" class="dashboard-section" style="display: none;">
+                    <div class="section-header">
+                        <h2>Meu Perfil</h2>
+                    </div>
+
+                    <div class="card" style="max-width: 600px;">
+                        <div class="card-body">
+                            <form id="profile-form">
+                                <div class="form-group">
+                                    <label class="form-label">Nome de Usuário</label>
+                                    <input
+                                        type="text"
+                                        id="profile-username"
+                                        class="form-control"
+                                        readonly
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Email</label>
+                                    <input
+                                        type="email"
+                                        id="profile-email"
+                                        class="form-control"
+                                        readonly
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Nome Completo</label>
+                                    <input
+                                        type="text"
+                                        id="profile-fullname"
+                                        class="form-control"
+                                        readonly
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Tipo de Conta</label>
+                                    <input
+                                        type="text"
+                                        id="profile-role"
+                                        class="form-control"
+                                        readonly
+                                    >
+                                </div>
+
+                                <div class="btn-group">
+                                    <a href="/change-password.html" class="btn btn-primary">
+                                        Alterar Senha
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container">
+                <p>&copy; 2025 Sistema de Biblioteca - Trabalho INF1407</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Book Modal -->
+    <div class="modal" id="book-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="book-modal-title">Adicionar Livro</h3>
+                <button class="close-modal" onclick="closeBookModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="book-form">
+                    <input type="hidden" id="book-id">
+
+                    <div class="form-group">
+                        <label for="book-title" class="form-label">Título *</label>
+                        <input
+                            type="text"
+                            id="book-title"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="book-author" class="form-label">Autor *</label>
+                        <input
+                            type="text"
+                            id="book-author"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="book-isbn" class="form-label">ISBN *</label>
+                        <input
+                            type="text"
+                            id="book-isbn"
+                            class="form-control"
+                            required
+                            maxlength="13"
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="book-year" class="form-label">Ano de Publicação</label>
+                            <input
+                                type="number"
+                                id="book-year"
+                                class="form-control"
+                                min="1000"
+                                max="2100"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="book-quantity" class="form-label">Quantidade *</label>
+                            <input
+                                type="number"
+                                id="book-quantity"
+                                class="form-control"
+                                required
+                                min="0"
+                                value="1"
+                            >
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeBookModal()">Cancelar</button>
+                <button class="btn btn-primary" id="save-book-btn">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        /**
+         * Librarian Dashboard Script
+         *
+         * Handles:
+         * - Authentication check
+         * - CRUD for books
+         * - Loan management
+         * - User management
+         * - Section navigation
+         */
+
+        import { requireAuth, getCurrentUser, logout, isLibrarian } from './dist/auth.js';
+        import { getBooks, createBook, updateBook, deleteBook } from './dist/books.js';
+        import { getLoans, approveLoan, rejectLoan, returnLoan } from './dist/loans.js';
+        import { getUsers, toggleUserStatus } from './dist/users.js';
+        import { showError, showSuccess, clearMessages, getErrorMessage, formatDate, debounce } from './dist/utils.js';
+
+        // Require authentication
+        requireAuth();
+
+        // If not librarian, redirect to reader dashboard
+        if (!isLibrarian()) {
+            window.location.href = '/reader-dashboard.html';
+        }
+
+        // Get current user
+        const user = getCurrentUser();
+        document.getElementById('user-name').textContent = user?.first_name || user?.username || 'Bibliotecário';
+
+        // State
+        let allBooks = [];
+        let allLoans = [];
+        let allUsers = [];
+        let editingBookId = null;
+
+        // Logout handler
+        document.getElementById('logout-link').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await logout();
+        });
+
+        // Section navigation
+        const navLinks = document.querySelectorAll('.nav-link[data-section]');
+        const sections = document.querySelectorAll('.dashboard-section');
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.dataset.section;
+
+                // Update active nav link
+                navLinks.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+
+                // Show selected section
+                sections.forEach(s => s.style.display = 'none');
+                document.getElementById(sectionId).style.display = 'block';
+            });
+        });
+
+        // Load statistics
+        async function loadStats() {
+            try {
+                const [books, loans, users] = await Promise.all([
+                    getBooks(),
+                    getLoans(),
+                    getUsers()
+                ]);
+
+                allBooks = books;
+                allLoans = loans;
+                allUsers = users;
+
+                // Calculate stats
+                document.getElementById('stat-total-books').textContent = books.length;
+                document.getElementById('stat-total-users').textContent = users.length;
+                document.getElementById('stat-active-loans').textContent =
+                    loans.filter(l => l.status === 'APPROVED').length;
+                document.getElementById('stat-pending-loans').textContent =
+                    loans.filter(l => l.status === 'PENDING').length;
+
+                // Render pending loans in dashboard
+                renderPendingLoans(loans.filter(l => l.status === 'PENDING'));
+
+            } catch (error) {
+                console.error('Error loading stats:', error);
+                showError('message-container', 'Erro ao carregar estatísticas.');
+            }
+        }
+
+        // Render pending loans on dashboard
+        function renderPendingLoans(loans) {
+            const tbody = document.getElementById('pending-loans-tbody');
+
+            if (loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">Nenhum empréstimo pendente.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = loans.slice(0, 5).map(loan => `
+                <tr>
+                    <td><strong>${loan.book_title || 'N/A'}</strong></td>
+                    <td>${loan.user_username || 'N/A'}</td>
+                    <td>${formatDate(loan.loan_date)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success approve-btn" data-loan-id="${loan.id}">
+                            Aprovar
+                        </button>
+                        <button class="btn btn-sm btn-danger reject-btn" data-loan-id="${loan.id}">
+                            Rejeitar
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            attachLoanHandlers();
+        }
+
+        // Render books table
+        function renderBooks(books) {
+            const tbody = document.getElementById('books-tbody');
+
+            if (books.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Nenhum livro encontrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = books.map(book => `
+                <tr>
+                    <td>${book.id}</td>
+                    <td><strong>${book.title}</strong></td>
+                    <td>${book.author}</td>
+                    <td>${book.isbn}</td>
+                    <td>${book.published_year || '-'}</td>
+                    <td>${book.quantity}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary edit-book-btn" data-book-id="${book.id}">
+                            Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-book-btn" data-book-id="${book.id}">
+                            Excluir
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Add edit/delete handlers
+            document.querySelectorAll('.edit-book-btn').forEach(btn => {
+                btn.addEventListener('click', () => openEditBookModal(btn.dataset.bookId));
+            });
+
+            document.querySelectorAll('.delete-book-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleDeleteBook(btn.dataset.bookId));
+            });
+        }
+
+        // Render loans table
+        function renderLoans(loans) {
+            const tbody = document.getElementById('loans-tbody');
+
+            if (loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Nenhum empréstimo encontrado.</td></tr>';
+                return;
+            }
+
+            const statusLabels = {
+                'PENDING': '<span class="badge badge-warning">Pendente</span>',
+                'APPROVED': '<span class="badge badge-success">Aprovado</span>',
+                'RETURNED': '<span class="badge badge-secondary">Devolvido</span>',
+                'REJECTED': '<span class="badge badge-danger">Rejeitado</span>',
+                'OVERDUE': '<span class="badge badge-danger">Atrasado</span>'
+            };
+
+            tbody.innerHTML = loans.map(loan => `
+                <tr>
+                    <td>${loan.id}</td>
+                    <td><strong>${loan.book_title || 'N/A'}</strong></td>
+                    <td>${loan.user_username || 'N/A'}</td>
+                    <td>${formatDate(loan.loan_date)}</td>
+                    <td>${loan.return_date ? formatDate(loan.return_date) : '-'}</td>
+                    <td>${statusLabels[loan.status] || loan.status}</td>
+                    <td>
+                        ${loan.status === 'PENDING' ? `
+                            <button class="btn btn-sm btn-success approve-btn" data-loan-id="${loan.id}">
+                                Aprovar
+                            </button>
+                            <button class="btn btn-sm btn-danger reject-btn" data-loan-id="${loan.id}">
+                                Rejeitar
+                            </button>
+                        ` : ''}
+                        ${loan.status === 'APPROVED' ? `
+                            <button class="btn btn-sm btn-secondary return-btn" data-loan-id="${loan.id}">
+                                Devolver
+                            </button>
+                        ` : ''}
+                        ${['RETURNED', 'REJECTED'].includes(loan.status) ? '-' : ''}
+                    </td>
+                </tr>
+            `).join('');
+
+            attachLoanHandlers();
+        }
+
+        // Attach loan action handlers
+        function attachLoanHandlers() {
+            document.querySelectorAll('.approve-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await approveLoan(btn.dataset.loanId);
+                        showSuccess('message-container', 'Empréstimo aprovado!');
+                        loadStats();
+                        renderLoans(allLoans);
+                    } catch (error) {
+                        showError('message-container', getErrorMessage(error));
+                    }
+                });
+            });
+
+            document.querySelectorAll('.reject-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    if (confirm('Deseja rejeitar este empréstimo?')) {
+                        try {
+                            await rejectLoan(btn.dataset.loanId);
+                            showSuccess('message-container', 'Empréstimo rejeitado.');
+                            loadStats();
+                            renderLoans(allLoans);
+                        } catch (error) {
+                            showError('message-container', getErrorMessage(error));
+                        }
+                    }
+                });
+            });
+
+            document.querySelectorAll('.return-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await returnLoan(btn.dataset.loanId);
+                        showSuccess('message-container', 'Devolução registrada!');
+                        loadStats();
+                        renderLoans(allLoans);
+                    } catch (error) {
+                        showError('message-container', getErrorMessage(error));
+                    }
+                });
+            });
+        }
+
+        // Render users table
+        function renderUsers(users) {
+            const tbody = document.getElementById('users-tbody');
+
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Nenhum usuário encontrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td><strong>${u.username}</strong></td>
+                    <td>${u.email}</td>
+                    <td>${[u.first_name, u.last_name].filter(Boolean).join(' ') || '-'}</td>
+                    <td>${u.role === 'LIBRARIAN' ? 'Bibliotecário' : 'Leitor'}</td>
+                    <td>
+                        ${u.is_active
+                            ? '<span class="badge badge-success">Ativo</span>'
+                            : '<span class="badge badge-danger">Inativo</span>'}
+                    </td>
+                    <td>
+                        ${u.id !== user.id ? `
+                            <button class="btn btn-sm ${u.is_active ? 'btn-danger' : 'btn-success'} toggle-user-btn"
+                                    data-user-id="${u.id}"
+                                    data-action="${u.is_active ? 'deactivate' : 'activate'}">
+                                ${u.is_active ? 'Desativar' : 'Ativar'}
+                            </button>
+                        ` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+
+            // Add toggle handlers
+            document.querySelectorAll('.toggle-user-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const action = btn.dataset.action;
+                    const userId = btn.dataset.userId;
+
+                    if (confirm(`Deseja ${action === 'activate' ? 'ativar' : 'desativar'} este usuário?`)) {
+                        try {
+                            await toggleUserStatus(userId, action === 'activate');
+                            showSuccess('message-container', `Usuário ${action === 'activate' ? 'ativado' : 'desativado'}!`);
+                            loadStats();
+                            renderUsers(allUsers);
+                        } catch (error) {
+                            showError('message-container', getErrorMessage(error));
+                        }
+                    }
+                });
+            });
+        }
+
+        // Search books
+        document.getElementById('search-books').addEventListener('input', debounce((e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = allBooks.filter(book =>
+                book.title.toLowerCase().includes(query) ||
+                book.author.toLowerCase().includes(query) ||
+                book.isbn.toLowerCase().includes(query)
+            );
+            renderBooks(filtered);
+        }, 300));
+
+        // Filter loans
+        document.getElementById('loan-filter').addEventListener('change', (e) => {
+            const status = e.target.value;
+            const filtered = status ? allLoans.filter(l => l.status === status) : allLoans;
+            renderLoans(filtered);
+        });
+
+        // Filter users
+        document.getElementById('user-filter').addEventListener('change', (e) => {
+            const role = e.target.value;
+            const filtered = role ? allUsers.filter(u => u.role === role) : allUsers;
+            renderUsers(filtered);
+        });
+
+        // Book Modal functions
+        window.closeBookModal = function() {
+            document.getElementById('book-modal').classList.remove('active');
+            document.getElementById('book-form').reset();
+            editingBookId = null;
+        };
+
+        function openAddBookModal() {
+            editingBookId = null;
+            document.getElementById('book-modal-title').textContent = 'Adicionar Livro';
+            document.getElementById('book-form').reset();
+            document.getElementById('book-modal').classList.add('active');
+        }
+
+        function openEditBookModal(bookId) {
+            const book = allBooks.find(b => b.id == bookId);
+            if (!book) return;
+
+            editingBookId = bookId;
+            document.getElementById('book-modal-title').textContent = 'Editar Livro';
+            document.getElementById('book-id').value = book.id;
+            document.getElementById('book-title').value = book.title;
+            document.getElementById('book-author').value = book.author;
+            document.getElementById('book-isbn').value = book.isbn;
+            document.getElementById('book-year').value = book.published_year || '';
+            document.getElementById('book-quantity').value = book.quantity;
+            document.getElementById('book-modal').classList.add('active');
+        }
+
+        // Add book button
+        document.getElementById('add-book-btn').addEventListener('click', openAddBookModal);
+
+        // Save book
+        document.getElementById('save-book-btn').addEventListener('click', async () => {
+            const form = document.getElementById('book-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const bookData = {
+                title: document.getElementById('book-title').value,
+                author: document.getElementById('book-author').value,
+                isbn: document.getElementById('book-isbn').value,
+                published_year: document.getElementById('book-year').value || null,
+                quantity: parseInt(document.getElementById('book-quantity').value)
+            };
+
+            try {
+                if (editingBookId) {
+                    await updateBook(editingBookId, bookData);
+                    showSuccess('message-container', 'Livro atualizado com sucesso!');
+                } else {
+                    await createBook(bookData);
+                    showSuccess('message-container', 'Livro adicionado com sucesso!');
+                }
+                closeBookModal();
+                loadStats();
+                renderBooks(allBooks);
+            } catch (error) {
+                showError('message-container', getErrorMessage(error));
+            }
+        });
+
+        // Delete book
+        async function handleDeleteBook(bookId) {
+            if (confirm('Tem certeza que deseja excluir este livro?')) {
+                try {
+                    await deleteBook(bookId);
+                    showSuccess('message-container', 'Livro excluído com sucesso!');
+                    loadStats();
+                    renderBooks(allBooks);
+                } catch (error) {
+                    showError('message-container', getErrorMessage(error));
+                }
+            }
+        }
+
+        // Load profile
+        function loadProfile() {
+            document.getElementById('profile-username').value = user?.username || '';
+            document.getElementById('profile-email').value = user?.email || '';
+            document.getElementById('profile-fullname').value =
+                [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Não informado';
+            document.getElementById('profile-role').value = 'Bibliotecário';
+        }
+
+        // Initial load
+        loadStats().then(() => {
+            renderBooks(allBooks);
+            renderLoans(allLoans);
+            renderUsers(allUsers);
+        });
+        loadProfile();
+    </script>
+</body>
+</html>
